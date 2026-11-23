@@ -242,3 +242,33 @@ test('configured message cap applies to context and search pages', async t => {
   assert.equal(search.messages.length, 2)
   assert.equal(search.nextCursor, 'more')
 })
+
+test('oversized search results give the precise cursor after the message requiring separate reading', async t => {
+  const rows = [...messages(1, '文'.repeat(10000)), { ...example, messageId: '2' }]
+  const client = await clientFor(t, async url => {
+    const query = new URL(url).searchParams
+    const start = Number(query.get('cursor') ?? 0), limit = Number(query.get('limit'))
+    const found = rows.slice(start, start + limit)
+    return Response.json({ ...fixture, messages: found, nextCursor: start + found.length < rows.length ? '1' : null })
+  })
+  const first = await client.call('searchMessages', { limit: 2 }, signal())
+  assert.ok(first.isError)
+  const { messageKey, nextCursor } = JSON.parse(first.content[0].text)
+  assert.equal(messageKey.messageId, '1')
+  assert.equal(nextCursor, '1')
+  const next = value(await client.call('searchMessages', { cursor: nextCursor, limit: 2 }, signal()))
+  assert.deepEqual(next.messages.map(message => message.messageId), ['2'])
+})
+
+test('window continuation preserves full detail across pages', async t => {
+  const rows = messages(2)
+  const client = await clientFor(t, async url => {
+    const query = new URL(url).searchParams
+    return Response.json({ messages: [rows[query.has('beforeMessageId') ? 0 : 1]] })
+  })
+  const first = value(await client.call('getMessageWindow', { accountId: example.accountId, groupId: example.groupId, detail: 'full', limit: 1 }, signal()))
+  const next = value(await client.call('getMessageWindow', first.pagination.continuation, signal()))
+  assert.equal(first.pagination.continuation.detail, 'full')
+  assert.equal(next.presentation.detail, 'full')
+  assert.deepEqual(next.messages, [rows[0]])
+})

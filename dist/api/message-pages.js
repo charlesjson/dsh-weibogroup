@@ -70,8 +70,9 @@ function resultWithValue(result, value) {
 function errorResult(code, error, extra = {}) {
     return { isError: true, content: [{ type: 'text', text: JSON.stringify({ code, error, ...extra }, null, 2) }] };
 }
-function tooLarge(message) {
-    return errorResult('MESSAGE_TOO_LARGE', '单条消息或其详情超过列表24KB预算，列表未返回/跳过该条。请用 getMessagesBatch(keys=[返回的 messageKey]) 精确读取该条；普通查询保持 detail="compact"、raw="0"。', {
+function tooLarge(message, resume) {
+    return errorResult('MESSAGE_TOO_LARGE', '单条消息或详情超过列表24KB预算。请先用 getMessagesBatch 按 messageKey 读取该条，再按返回的续页参数继续。', {
+        ...resume,
         messageKey: isRecord(message) ? pick(message, ['accountId', 'groupId', 'messageId']) : null,
     });
 }
@@ -137,7 +138,7 @@ export async function executeMessagePage(name, args, execute, maxMessages) {
             if (bytes(output) <= MAX_MESSAGE_PAGE_BYTES)
                 return output;
             if (count <= 1)
-                return tooLarge(messages[start]);
+                return tooLarge(messages[start], { nextPageCursor });
             count--;
         }
     }
@@ -168,7 +169,7 @@ export async function executeMessagePage(name, args, execute, maxMessages) {
                 direction: older ? 'older' : 'newer', returnedMessageCount: messages.length,
                 hasMore: messages.length < limit ? false : null,
                 continuation: isRecord(anchor) ? {
-                    ...pick(rest, ['accountId', 'groupId', 'senderUid']), limit,
+                    ...pick(args, ['accountId', 'groupId', 'senderUid', 'detail']), limit,
                     [older ? 'beforeMessageId' : 'afterMessageId']: anchor.messageId,
                 } : null,
             };
@@ -177,7 +178,8 @@ export async function executeMessagePage(name, args, execute, maxMessages) {
         if (bytes(output) <= MAX_MESSAGE_PAGE_BYTES)
             return output;
         if (limit <= 1)
-            return tooLarge(messages[0]);
+            return tooLarge(messages[0], name === 'searchMessages'
+                ? { nextCursor: original.nextCursor } : { continuation: pagination.continuation });
         limit = Math.max(1, Math.floor(limit / 2));
     }
 }

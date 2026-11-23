@@ -190,7 +190,7 @@ Harness 普通消息搜索只读取请求的一页，`limit=10` 最多返回10�
 顶层搜索模式、语义降级和候选集截断信息继续保留。需要详细引用、附件字段时优先
 `getMessagesBatch(keys=[{accountId,groupId,messageId}])` 单条读取；也可小页 `detail="full"`。
 显式 `raw="1"` 保留完整字段。列表每页不超过24KB文本，按完整消息边界缩页，不裁剪正文。
-单条也超过预算时返回 `MESSAGE_TOO_LARGE` 和 `messageKey`，不跳过消息、不推进游标；再按该键读取详情。
+单条也超过预算时返回 `MESSAGE_TOO_LARGE` 和 `messageKey`。先按该键读取详情，再用错误结果中的 `nextCursor`（搜索）、`nextPageCursor`（上下文）或 `continuation`（窗口）接着读取。
 精确详情工具仍可返回较大原文，因此应按需单条调用。
 
 文本输出为多行JSON，方便宿主 `read` 分段读取。若宿主仍产生溢出文件，用宿主文件工具按段读取，
