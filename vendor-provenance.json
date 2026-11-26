@@ -1,11 +1,11 @@
 {
   "project": "weibogroup",
   "license": "ISC",
-  "revision": "018eba9031d711b112184402d56a3f8112fcc2be",
-  "dirty": true,
-  "openapiSha256": "898a7ad065bff077964e67be3018c04d70694a859776153e627d5008a07662b7",
+  "revision": "25b57a585d8b0ee6d4e50b8b84bae92d201b82a7",
+  "dirty": false,
+  "openapiSha256": "8740c9f5ba2f55b331272aed25280420e939710e69769ff7d07b1955582e8243",
   "files": {
-    "src/http/bounded-fetch.ts": "f71bb39064b62de9886ddee85d13156e4d5f3a8f46eabbc98d44f16bf23f57c9",
+    "src/http/bounded-fetch.ts": "9ba8ee29d7625e411801e7e0d40ff93845a3bc9905488fff643e21d74f76a097",
     "src/http/image-payload.ts": "8038fa830a7f268edb268578c23d90e6fddda43a7155658c5911bb9a568ce195"
   }
 }

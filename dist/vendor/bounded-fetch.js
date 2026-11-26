@@ -57,9 +57,7 @@ export async function boundedFetch(input, init, options) {
     // the caller wants to keep waiting. This is used by the interactive LLM
     // analysis path, where a slow provider response is preferable to a local
     // timeout followed by a duplicate completion request.
-    const hasTimeout = options.timeoutMs !== undefined
-        && Number.isFinite(options.timeoutMs)
-        && options.timeoutMs > 0;
+    const hasTimeout = options.timeoutMs !== undefined && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0;
     const controller = hasTimeout ? new AbortController() : undefined;
     let timedOut = false;
     let rejectTimeout;
@@ -78,9 +76,7 @@ export async function boundedFetch(input, init, options) {
     let response;
     try {
         const responsePromise = Promise.resolve().then(() => (options.fetch ?? fetch)(input, controller ? { ...init, signal: controller.signal } : init));
-        response = timeoutPromise
-            ? await Promise.race([responsePromise, timeoutPromise])
-            : await responsePromise;
+        response = timeoutPromise ? await Promise.race([responsePromise, timeoutPromise]) : await responsePromise;
     }
     catch {
         if (timeout !== undefined)

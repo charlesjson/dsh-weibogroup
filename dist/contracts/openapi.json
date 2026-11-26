@@ -3,7 +3,7 @@
     "info": {
         "title": "Weibo Group AI API",
         "description": "Versioned API for querying archived Weibo group messages, users, groups and analytics, plus background archive exports, existing keyword/sender monitors, owned collection tasks and notification diagnostics, and sending text and image messages to owned groups. Operations have stable operationId values. Send API tokens as Bearer credentials; message-send operations require the api:write token scope.",
-        "version": "1.6.0"
+        "version": "1.8.0"
     },
     "components": {
         "securitySchemes": {
@@ -419,6 +419,41 @@
                                                     "hasOpenGap"
                                                 ],
                                                 "properties": {
+                                                    "readMessageId": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "readMessageTime": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "unreadCount": {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "description": "Visible archived messages after this owner’s reading position."
+                                                    },
+                                                    "firstUnreadMessageId": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
                                                     "accountId": {
                                                         "type": "string"
                                                     },
@@ -1132,6 +1167,280 @@
                                 "example": {
                                     "code": "API_TOKEN_SCOPE_REQUIRED",
                                     "error": "The API token requires the api:read scope"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server failure occurred; internal details are never returned.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "INTERNAL_ERROR",
+                                    "error": "Internal server error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/accounts/{accountId}/groups/{groupId}/read-position": {
+            "post": {
+                "operationId": "markGroupRead",
+                "summary": "Advance the owner’s group reading position",
+                "tags": [
+                    "accounts"
+                ],
+                "description": "Mark visible archive messages through messageId as read. The position advances monotonically across devices.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "messageId"
+                                ],
+                                "properties": {
+                                    "messageId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "pattern": "^(?!\\.{1,2}$)(?=[^\\u0000-\\u001F\\u007F]*\\S)[^\\u0000-\\u001F\\u007F]+$",
+                                        "description": "Message identifier returned by searchMessages or another message operation."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?!\\.{1,2}$)(?=[^\\u0000-\\u001F\\u007F]*\\S)[^\\u0000-\\u001F\\u007F]+$"
+                        },
+                        "in": "path",
+                        "name": "accountId",
+                        "required": true,
+                        "description": "Account identifier returned by listAccounts.",
+                        "example": "account-id"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512,
+                            "pattern": "^(?!\\.{1,2}$)(?=[^\\u0000-\\u001F\\u007F]*\\S)[^\\u0000-\\u001F\\u007F]+$"
+                        },
+                        "in": "path",
+                        "name": "groupId",
+                        "required": true,
+                        "description": "Account-scoped group identifier returned by listGroups; always pair it with accountId.",
+                        "example": "group-id"
+                    }
+                ],
+                "security": [
+                    {
+                        "aiBearer": []
+                    }
+                ],
+                "x-weibogroup-capability": "reading",
+                "responses": {
+                    "200": {
+                        "description": "Successful advance the owner’s group reading position response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "readMessageId",
+                                        "readMessageTime",
+                                        "unreadCount",
+                                        "firstUnreadMessageId"
+                                    ],
+                                    "properties": {
+                                        "readMessageId": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        },
+                                        "readMessageTime": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "integer"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        },
+                                        "unreadCount": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "description": "Visible archived messages after this owner’s reading position."
+                                        },
+                                        "firstUnreadMessageId": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "readMessageId": "5000123456789013",
+                                    "readMessageTime": 1700000000,
+                                    "unreadCount": 0,
+                                    "firstUnreadMessageId": null
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The request schema or filter combination is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "INVALID_REQUEST",
+                                    "error": "Request validation failed"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The Bearer API token is missing, malformed, expired, revoked, or unknown.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "INVALID_API_TOKEN",
+                                    "error": "The API token is invalid"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The API token does not have the api:write scope.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "API_TOKEN_SCOPE_REQUIRED",
+                                    "error": "The API token requires the api:write scope"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The visible message was not found in this owned group.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "MESSAGE_NOT_FOUND",
+                                    "error": "Message not found"
                                 }
                             }
                         }
@@ -4994,6 +5303,18 @@
                     },
                     {
                         "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                        },
+                        "in": "query",
+                        "name": "afterMessageTime",
+                        "required": false,
+                        "description": "Unix seconds of the saved afterMessageId. Together they resume in chronological order even if the anchor was deleted.",
+                        "example": 1700000000
+                    },
+                    {
+                        "schema": {
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 512,
@@ -6706,7 +7027,7 @@
                 "tags": [
                     "messages"
                 ],
-                "description": "Sends a text message to the given owned group through the archived account session. A successful response means Weibo accepted the message; archive reconciliation completes asynchronously. Only works for accounts owned by the API token user.",
+                "description": "Sends a text message to the given owned group through the archived account session. To mention a member, include @ followed by their Weibo screenName and a space in content. A successful response means Weibo accepted the message; archive reconciliation completes asynchronously. Only works for accounts owned by the API token user.",
                 "requestBody": {
                     "required": true,
                     "content": {

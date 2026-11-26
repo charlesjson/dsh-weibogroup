@@ -259,3 +259,7 @@ Cordis peer 同样只保留已验证的最低版本；开发依赖与锁文件�
 
 `npm test` 与 `npm pack` 使用真实 DSH 兼容检查器覆盖最低版本和未来主版本号；
 未来版本矩阵检查的是声明策略，不代表尚未发布的宿主已经经过集成测试。
+
+### 群聊未读位置
+
+群列表中的 `unreadCount` 是当前用户的归档未读数，`firstUnreadMessageId` 可用于读取未读起点的上下文。查询归档会保留网页阅读位置。用户要求标记已读时，可调用 `markGroupRead` 并传入 accountId、groupId 和 messageId，需要 api:write。旧服务可能省略群列表的阅读字段。

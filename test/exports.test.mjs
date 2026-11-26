@@ -40,7 +40,10 @@ const normal = url => url.pathname.endsWith('/download')
 
 test('catalog permits file-generation writes but excludes Weibo sends and binary JSON tools', () => {
   const catalog = archiveToolCatalog()
-  assert.equal(catalog.tools.length, 43)
+  assert.equal(catalog.tools.length, 44)
+  const readPosition = catalog.tools.find(tool => tool.name === 'markGroupRead')
+  assert.equal(readPosition.annotations.readOnlyHint, false)
+  assert.equal(readPosition._meta['weibogroup/capability'], 'reading')
   assert.equal(catalog.operations.get('createMessageExport').tool.annotations.readOnlyHint, false)
   assert.equal(catalog.operations.get('createUserExport').tool._meta['weibogroup/capability'], 'export')
   const createUser = catalog.operations.get('createUserExport')

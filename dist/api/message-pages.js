@@ -143,6 +143,9 @@ export async function executeMessagePage(name, args, execute, maxMessages) {
         }
     }
     let limit = Math.min(Number(rest.limit ?? DEFAULT_PAGE_SIZE), maxMessages);
+    if (name === 'getMessageWindow' && rest.afterMessageTime !== undefined && !rest.afterMessageId) {
+        throw new McpToolInputError('afterMessageTime requires afterMessageId');
+    }
     if (name === 'getMessageWindow' && rest.beforeMessageId && rest.afterMessageId) {
         throw new McpToolInputError('beforeMessageId and afterMessageId are mutually exclusive; supply only one message ID');
     }
@@ -171,6 +174,7 @@ export async function executeMessagePage(name, args, execute, maxMessages) {
                 continuation: isRecord(anchor) ? {
                     ...pick(args, ['accountId', 'groupId', 'senderUid', 'detail']), limit,
                     [older ? 'beforeMessageId' : 'afterMessageId']: anchor.messageId,
+                    ...(!older && rest.afterMessageTime !== undefined ? { afterMessageTime: anchor.messageTime ?? 0 } : {}),
                 } : null,
             };
         }

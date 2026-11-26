@@ -2,6 +2,7 @@ import document from '../contracts/openapi.json' with { type: 'json' };
 import { buildMcpToolCatalog } from '../vendor/openapi-tools.js';
 const QUERY_POLICY = { label: '查询', readOnly: true };
 const WRITE_POLICIES = {
+    reading: { label: '阅读位置', readOnly: false },
     export: { label: '导出任务', readOnly: false },
     monitor: { label: '监控设置', readOnly: false },
     collection: { label: '采集任务', readOnly: false },
@@ -11,7 +12,7 @@ export function archiveToolPolicy(tool) {
     if (tool.annotations?.readOnlyHint === true)
         return QUERY_POLICY;
     const capability = tool._meta?.['weibogroup/capability'];
-    if (capability === 'export' || capability === 'monitor' || capability === 'collection')
+    if (capability === 'reading' || capability === 'export' || capability === 'monitor' || capability === 'collection')
         return WRITE_POLICIES[capability];
     return undefined;
 }

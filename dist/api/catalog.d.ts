@@ -4,6 +4,9 @@ export declare function archiveToolPolicy(tool: Tool): {
     readonly label: "查询";
     readonly readOnly: true;
 } | {
+    readonly label: "阅读位置";
+    readonly readOnly: false;
+} | {
     readonly label: "导出任务";
     readonly readOnly: false;
 } | {

@@ -272,3 +272,23 @@ test('window continuation preserves full detail across pages', async t => {
   assert.equal(next.presentation.detail, 'full')
   assert.deepEqual(next.messages, [rows[0]])
 })
+
+test('reading positions use the write endpoint and resume with the saved time', async t => {
+  const client = await clientFor(t, async (url, init) => {
+    const endpoint = new URL(url)
+    if (endpoint.pathname.endsWith('/read-position')) {
+      assert.equal(init.method, 'POST')
+      assert.deepEqual(JSON.parse(init.body), { messageId: '9' })
+      return Response.json({ readMessageId:'9',readMessageTime:99,unreadCount:1,firstUnreadMessageId:'10' })
+    }
+    assert.equal(endpoint.searchParams.get('afterMessageId'), '9')
+    assert.equal(endpoint.searchParams.get('afterMessageTime'), '99')
+    return Response.json({ messages: [{...example, messageId:'10',messageTime:101}] })
+  })
+  const group = {accountId:example.accountId,groupId:example.groupId}
+  const read = await client.call('markGroupRead', {...group,messageId:'9'}, signal())
+  assert.ok(!read.isError, JSON.stringify(read))
+  assert.equal(read.structuredContent.firstUnreadMessageId, '10')
+  const next = value(await client.call('getMessageWindow', {...group,afterMessageId:'9',afterMessageTime:99}, signal()))
+  assert.equal(next.pagination.continuation.afterMessageTime,101)
+})
