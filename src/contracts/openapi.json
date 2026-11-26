@@ -3712,7 +3712,7 @@
             }
           },
           "503": {
-            "description": "A semantic/hybrid cursor cannot be continued while the embedding provider is unavailable.",
+            "description": "The database is temporarily unavailable (DATABASE_UNAVAILABLE, retry after Retry-After), or a semantic/hybrid cursor cannot continue while the embedding provider is unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19896,6 +19896,792 @@
                 "example": {
                   "code": "ASSET_FETCH_TIMEOUT",
                   "error": "Image source request timed out"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/read": {
+      "post": {
+        "operationId": "readPost",
+        "summary": "Read one Weibo post with an owned account",
+        "tags": [
+          "messages"
+        ],
+        "description": "Reads an archived share or an individual Weibo status URL, including t.cn redirects. Use accountId and either url or the groupId/messageId/assetKey tuple. Set refresh to read the live post. complete=false indicates partial evidence; quotedPost is the original status of a repost.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "accountId"
+                ],
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "groupId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "messageId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "assetKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "assetType": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "refresh": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "aiBearer": []
+          }
+        ],
+        "x-mcp-read-only": true,
+        "responses": {
+          "200": {
+            "description": "Successful read one weibo post with an owned account response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "source",
+                    "readAt",
+                    "complete",
+                    "post"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "archive",
+                        "api",
+                        "page"
+                      ]
+                    },
+                    "readAt": {
+                      "type": "string"
+                    },
+                    "archivedAt": {
+                      "type": "string"
+                    },
+                    "complete": {
+                      "type": "boolean"
+                    },
+                    "post": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "url",
+                            "author",
+                            "publishedAt",
+                            "text",
+                            "complete"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "author": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "publishedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "text": {
+                              "type": "string"
+                            },
+                            "complete": {
+                              "type": "boolean"
+                            },
+                            "quotedPost": {
+                              "type": "object",
+                              "additionalProperties": true
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "source": "api",
+                  "readAt": "2026-11-18T12:00:00Z",
+                  "complete": true,
+                  "post": {
+                    "id": "123",
+                    "url": "https://weibo.com/detail/123",
+                    "author": "Example",
+                    "publishedAt": null,
+                    "text": "Example post",
+                    "complete": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request schema or filter combination is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "INVALID_REQUEST",
+                  "error": "Request validation failed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The Bearer API token is missing, malformed, expired, revoked, or unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "INVALID_API_TOKEN",
+                  "error": "The API token is invalid"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API token does not have the api:read scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "API_TOKEN_SCOPE_REQUIRED",
+                  "error": "The API token requires the api:read scope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account or archive attachment unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "POST_NOT_FOUND",
+                  "error": "Owned post attachment unavailable"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server failure occurred; internal details are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "INTERNAL_ERROR",
+                  "error": "Internal server error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Live post unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "POST_UNAVAILABLE",
+                  "error": "The requested live post could not be read"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Collector unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "COLLECTOR_UNAVAILABLE",
+                  "error": "Account collector unavailable"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Live read timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "POST_READ_TIMEOUT",
+                  "error": "The requested live post could not be read"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messages/part": {
+      "get": {
+        "operationId": "getArchivedMessagePart",
+        "summary": "Read a UTF-8 part of one owned archived message",
+        "tags": [
+          "messages"
+        ],
+        "description": "Returns at most 1 MiB per call. Pass nextCursor to continue the same version, field and raw mode. A changed message requires restarting the read.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "description": "Account ID from the message key.",
+            "example": "a"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "groupId",
+            "required": true,
+            "description": "Group ID from the same message key.",
+            "example": "g"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "messageId",
+            "required": true,
+            "description": "Message ID from the same message key.",
+            "example": "m"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "content",
+                "messageJson"
+              ]
+            },
+            "in": "query",
+            "name": "field",
+            "required": false,
+            "description": "Select the message text or the public JSON record.",
+            "example": "content"
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "description": "Include raw archive fields in the JSON representation.",
+            "example": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 2147483647,
+              "default": 65536
+            },
+            "in": "query",
+            "name": "partBytes",
+            "required": false,
+            "description": "Preferred UTF-8 bytes per part; at most 1 MiB is returned.",
+            "example": 65536
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}_[1-9][0-9]{0,9}$"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "Copy nextCursor from the previous part. Omit on the first call.",
+            "example": "0123456789abcdef01234567_65536"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{16}$"
+            },
+            "in": "query",
+            "name": "expectedContentHash",
+            "required": false,
+            "description": "Optional first 16 hex digits of the expected SHA-256 of message content.",
+            "example": "0123456789abcdef"
+          }
+        ],
+        "security": [
+          {
+            "aiBearer": []
+          }
+        ],
+        "x-mcp-enabled": false,
+        "x-mcp-read-only": true,
+        "responses": {
+          "200": {
+            "description": "Successful read a utf-8 part of one owned archived message response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "messageKey",
+                    "field",
+                    "startByte",
+                    "endByte",
+                    "totalBytes",
+                    "text",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "messageKey": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "accountId",
+                        "groupId",
+                        "messageId"
+                      ],
+                      "properties": {
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "groupId": {
+                          "type": "string"
+                        },
+                        "messageId": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "field": {
+                      "type": "string",
+                      "enum": [
+                        "content",
+                        "messageJson"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "startByte": {
+                      "type": "integer"
+                    },
+                    "endByte": {
+                      "type": "integer"
+                    },
+                    "totalBytes": {
+                      "type": "integer"
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{24}_[1-9][0-9]{0,9}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "messageKey": {
+                    "accountId": "a",
+                    "groupId": "g",
+                    "messageId": "m"
+                  },
+                  "field": "content",
+                  "startByte": 0,
+                  "endByte": 5,
+                  "totalBytes": 5,
+                  "text": "hello",
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request schema or filter combination is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "INVALID_REQUEST",
+                  "error": "Request validation failed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The Bearer API token is missing, malformed, expired, revoked, or unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "INVALID_API_TOKEN",
+                  "error": "The API token is invalid"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API token does not have the api:read scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "API_TOKEN_SCOPE_REQUIRED",
+                  "error": "The API token requires the api:read scope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The message is unavailable to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "MESSAGE_NOT_FOUND",
+                  "error": "Message unavailable"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The content version or cursor no longer matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "MESSAGE_PART_STALE",
+                  "error": "Restart from the first part"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server failure occurred; internal details are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "error"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable error code"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable error message"
+                    }
+                  }
+                },
+                "example": {
+                  "code": "INTERNAL_ERROR",
+                  "error": "Internal server error"
                 }
               }
             }

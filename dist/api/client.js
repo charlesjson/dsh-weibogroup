@@ -1,4 +1,5 @@
 import { readArchiveImage } from './images.js';
+import { archiveTimeout } from '../config.js';
 import { executeMcpTool } from '../vendor/http-tools.js';
 import { createApiSession } from './session.js';
 import { archiveToolCatalog } from './catalog.js';
@@ -23,7 +24,7 @@ export function createArchiveClient(config, fetchImpl) {
                 throw new McpToolInputError(`invalid arguments for ${name}: ${validation.errorMessage}`);
             }
             args = validation?.data ?? args;
-            const deadline = Date.now() + config.timeoutMs;
+            const deadline = Date.now() + archiveTimeout(name, config);
             const session = await createApiSession(config, signal, fetchImpl);
             return executeMessagePage(name, args, pageArgs => {
                 signal.throwIfAborted();

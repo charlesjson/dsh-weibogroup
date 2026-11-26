@@ -1,7 +1,7 @@
 import { readArchiveImage } from './images.js'
 import type { MessageImageKey } from '../vendor/image-payload.js'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
-import type { Config } from '../config.js'
+import { archiveTimeout, type Config } from '../config.js'
 import { executeMcpTool } from '../vendor/http-tools.js'
 import { createApiSession } from './session.js'
 import { archiveToolCatalog } from './catalog.js'
@@ -34,7 +34,7 @@ export function createArchiveClient(config: Config, fetchImpl?: typeof fetch): A
         throw new McpToolInputError(`invalid arguments for ${name}: ${validation.errorMessage}`)
       }
       args = validation?.data ?? args
-      const deadline = Date.now() + config.timeoutMs
+      const deadline = Date.now() + archiveTimeout(name, config)
       const session = await createApiSession(config, signal, fetchImpl)
       return executeMessagePage(name, args, pageArgs => {
         signal.throwIfAborted()

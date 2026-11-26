@@ -2,6 +2,7 @@ import { hostMethodsAvailable } from '../host-api.js';
 import { registerImageRead } from './images.js';
 import { createMcpToolDefinition } from '@deepseek-ai/dsh-mcp-client';
 import '@deepseek-ai/dsh-system-prompt';
+import { archiveTimeout } from '../config.js';
 import { archiveToolPolicy } from '../api/catalog.js';
 import { ARCHIVE_INSTRUCTIONS } from './instructions.js';
 import { registerExportDownload } from './exports.js';
@@ -24,7 +25,7 @@ export function registerArchiveTools(ctx, client, config) {
             outputSchema: tool.outputSchema,
             call: (args, execution) => client.call(tool.name, args, execution.signal),
         });
-        definition.timeoutMs = config.timeoutMs;
+        definition.timeoutMs = archiveTimeout(tool.name, config);
         definition.isConcurrencySafe = () => policy.readOnly;
         definition.presentCall = () => ({
             card: 'generic',

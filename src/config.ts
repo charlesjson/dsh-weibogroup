@@ -10,6 +10,7 @@ export interface Config {
   timeoutMs: number
   maxResponseBytes: number
   maxMessages: number
+  postTimeoutMs?: number
   exportTimeoutMs?: number
   maxExportBytes?: number
   imageTimeoutMs?: number
@@ -22,6 +23,7 @@ export const Config: z<Config> = z.object({
   maxMessages: z.number().default(1000),
   imageTimeoutMs: z.number().default(DEFAULT_IMAGE_TIMEOUT_MS),
   maxImageBytes: z.number().default(MAX_ARCHIVE_IMAGE_BYTES),
+  postTimeoutMs: z.number().default(55_000),
   exportTimeoutMs: z.number().default(DEFAULT_EXPORT_TIMEOUT_MS),
   maxExportBytes: z.number().default(DEFAULT_MAX_EXPORT_BYTES),
 })
@@ -37,6 +39,7 @@ export function validateConfig(config: Config): void {
     }
   }
   for (const [key, min, max] of [
+    ['postTimeoutMs', 1000, 300000],
     ['exportTimeoutMs', 1000, 600000],
     ['maxExportBytes', 1, 512 * 1024 * 1024],
     ['imageTimeoutMs', 1000, 300000],
@@ -49,4 +52,9 @@ export function validateConfig(config: Config): void {
       throw new Error(`dsh-weibogroup: ${key} must be an integer between ${min} and ${max}`)
     }
   }
+}
+
+/** Collector-backed post reads may wait up to 45 seconds in the account queue. */
+export function archiveTimeout(name: string, config: Config): number {
+  return name === 'readPost' ? config.postTimeoutMs ?? 55_000 : config.timeoutMs
 }
