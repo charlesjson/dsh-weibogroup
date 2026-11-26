@@ -16,14 +16,14 @@
 通过固定的 GitHub 版本安装：
 
 ```sh
-dsh plugin --profile web add github:charlesjson/dsh-weibogroup#v0.6.4
-dsh plugin --profile headless add github:charlesjson/dsh-weibogroup#v0.6.4
+dsh plugin --profile web add github:charlesjson/dsh-weibogroup#v0.6.5
+dsh plugin --profile headless add github:charlesjson/dsh-weibogroup#v0.6.5
 ```
 
 桌面版在插件页填写同一 GitHub 引用：
 
 ```text
-github:charlesjson/dsh-weibogroup#v0.6.4
+github:charlesjson/dsh-weibogroup#v0.6.5
 ```
 
 安装后重启对应 Harness 实例。版本标签与锁文件固定源码提交，避免跟随 main
@@ -169,7 +169,7 @@ Harness 普通消息搜索只读取请求的一页，`limit=10` 最多返回10�
 
 插件将分页方法同时写进工具参数、工具说明和模型系统指引。无需修改后端 REST API。
 本节能力从 `0.6.3` 开始提供。桌面 profile 由 DSH 应用管理，须通过桌面插件页安装
-上面的 GitHub 引用或本地 `dsh-weibogroup-0.6.4.tgz`；CLI 不支持直接管理桌面 profile。
+上面的 GitHub 引用或本地 `dsh-weibogroup-0.6.5.tgz`；CLI 不支持直接管理桌面 profile。
 安装后重启相应实例，加载新工具参数与模型指引。
 
 | 工具 | 首次读取 | 继续读取 |
