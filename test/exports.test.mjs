@@ -40,7 +40,9 @@ const normal = url => url.pathname.endsWith('/download')
 
 test('catalog permits file-generation writes but excludes Weibo sends and binary JSON tools', () => {
   const catalog = archiveToolCatalog()
-  assert.equal(catalog.tools.length, 45)
+  assert.equal(catalog.tools.length, 46)
+  assert.equal(catalog.tools.find(t => t.name === 'getUnreadMessages')?.annotations?.readOnlyHint, true)
+  assert.ok(!catalog.tools.some(t => t.name === 'summarizeUnread' || t.name === 'getUnreadSummary'))
   const readPosition = catalog.tools.find(tool => tool.name === 'markGroupRead')
   assert.equal(readPosition.annotations.readOnlyHint, false)
   assert.equal(readPosition._meta['weibogroup/capability'], 'reading')
@@ -175,4 +177,27 @@ test('binary redirects and mismatched metadata cannot change the export identity
   const mismatch = await fixture(t, () => Response.json({ job: { ...job, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' } }))
   await assert.rejects(mismatch.client.openExport(id, new AbortController().signal), /EXPORT_JOB_MISMATCH/)
   assert.equal(mismatch.calls.length, 1)
+})
+
+test('native unread reads deliver citable evidence using only GET', async t => {
+  const { client } = await fixture(t, (url, init) => {
+    assert.equal(init.method, 'GET')
+    assert.ok(url.pathname.endsWith('/accounts/a/groups/g/unread-messages'))
+    const messageId = url.searchParams.has('cursor') ? '102' : '101'
+    return Response.json({ messages: [{ messageId, messageTime: 123, senderUid:'7', senderName:'Alice',
+      messageKind:'text', recalled:false, content:'source ' + messageId, contentTruncated:false, citationUrl:'https://archive.example/?messageId='+messageId }],
+      unreadCount:2, sampled:false, throughMessageId:'102', missingMessageIds:[],
+      nextCursor: messageId === '101' ? id + '.1' : null })
+  })
+  const scope = { accountId:'a', groupId:'g', limit:1 }
+  const read = async args => {
+    const result = await client.call('getUnreadMessages', args, new AbortController().signal)
+    assert.ok(!result.isError, JSON.stringify(result.content))
+    return result.structuredContent
+  }
+  const first = await read(scope)
+  const second = await read({ ...scope, cursor:first.nextCursor })
+  assert.equal(first.messages[0].content, 'source 101')
+  assert.equal(second.messages[0].content, 'source 102')
+  assert.equal(second.nextCursor, null)
 })

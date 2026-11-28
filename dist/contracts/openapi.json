@@ -3,7 +3,7 @@
     "info": {
         "title": "Weibo Group AI API",
         "description": "Versioned API for querying archived Weibo group messages, users, groups and analytics, plus background archive exports, existing keyword/sender monitors, owned collection tasks and notification diagnostics, and sending text and image messages to owned groups. Operations have stable operationId values. Send API tokens as Bearer credentials; message-send operations require the api:write token scope.",
-        "version": "1.8.0"
+        "version": "1.9.0"
     },
     "components": {
         "securitySchemes": {
@@ -7892,6 +7892,396 @@
                                 "example": {
                                     "code": "ACCOUNT_NOT_FOUND",
                                     "error": "Account not found"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server failure occurred; internal details are never returned.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "INTERNAL_ERROR",
+                                    "error": "Internal server error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/accounts/{accountId}/groups/{groupId}/unread-messages": {
+            "get": {
+                "operationId": "getUnreadMessages",
+                "summary": "Read unread messages for the calling agent to summarize",
+                "tags": [
+                    "messages"
+                ],
+                "description": "Read a chronological page from the caller’s unread snapshot without advancing their read position. Summarize the returned messages in the current conversation. Follow nextCursor until null. Check sampled, missingMessageIds and contentTruncated before claiming complete coverage. Retrieve longer text or attachment details by message key. An expired cursor requires restarting the read.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9-]{36}\\.[1-9][0-9]{0,5}$"
+                        },
+                        "in": "query",
+                        "name": "cursor",
+                        "required": false,
+                        "description": "Opaque nextCursor from the same group. Omit on the first request.",
+                        "example": "84a92298-4524-4c65-ab85-1cf44fe42ea0.10"
+                    },
+                    {
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20,
+                            "default": 10
+                        },
+                        "in": "query",
+                        "name": "limit",
+                        "required": false,
+                        "description": "Number of snapshot messages per page, up to 20.",
+                        "example": 10
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                        },
+                        "in": "path",
+                        "name": "accountId",
+                        "required": true,
+                        "description": "Owned account ID from listGroups.",
+                        "example": "account-id"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                        },
+                        "in": "path",
+                        "name": "groupId",
+                        "required": true,
+                        "description": "Group ID from the same listGroups row.",
+                        "example": "group-id"
+                    }
+                ],
+                "security": [
+                    {
+                        "aiBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful read unread messages for the calling agent to summarize response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "messages",
+                                        "unreadCount",
+                                        "sampled",
+                                        "throughMessageId",
+                                        "nextCursor",
+                                        "missingMessageIds"
+                                    ],
+                                    "properties": {
+                                        "messages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                    "messageId",
+                                                    "messageTime",
+                                                    "senderUid",
+                                                    "senderName",
+                                                    "messageKind",
+                                                    "content",
+                                                    "recalled",
+                                                    "contentTruncated",
+                                                    "citationUrl"
+                                                ],
+                                                "properties": {
+                                                    "messageId": {
+                                                        "type": "string"
+                                                    },
+                                                    "messageTime": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "senderUid": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "senderName": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "messageKind": {
+                                                        "type": "string"
+                                                    },
+                                                    "content": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "recalled": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "contentTruncated": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "citationUrl": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "unreadCount": {
+                                            "type": "integer"
+                                        },
+                                        "sampled": {
+                                            "type": "boolean",
+                                            "description": "More than 100,000 unread messages. The snapshot contains the first and last 50,000."
+                                        },
+                                        "throughMessageId": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        },
+                                        "nextCursor": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        },
+                                        "missingMessageIds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "messages": [
+                                        {
+                                            "messageId": "101",
+                                            "messageTime": 1780000000,
+                                            "senderUid": "42",
+                                            "senderName": "Example",
+                                            "messageKind": "text",
+                                            "content": "See you at three.",
+                                            "recalled": false,
+                                            "contentTruncated": false,
+                                            "citationUrl": "https://chat.example/?accountId=account-id&groupId=group-id&messageId=101"
+                                        }
+                                    ],
+                                    "unreadCount": 1,
+                                    "sampled": false,
+                                    "throughMessageId": "101",
+                                    "nextCursor": null,
+                                    "missingMessageIds": []
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The request schema or filter combination is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "INVALID_REQUEST",
+                                    "error": "Request validation failed"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The Bearer API token is missing, malformed, expired, revoked, or unknown.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "INVALID_API_TOKEN",
+                                    "error": "The API token is invalid"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The API token does not have the api:read scope.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "API_TOKEN_SCOPE_REQUIRED",
+                                    "error": "The API token requires the api:read scope"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Group unavailable to the caller.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "GROUP_NOT_FOUND",
+                                    "error": "Group not found"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The unread snapshot expired or belongs to another scope.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "code",
+                                        "error"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "description": "Stable machine-readable error code"
+                                        },
+                                        "error": {
+                                            "type": "string",
+                                            "description": "Human-readable error message"
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "code": "UNREAD_CURSOR_STALE",
+                                    "error": "Restart without a cursor"
                                 }
                             }
                         }
