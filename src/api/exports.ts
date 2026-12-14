@@ -22,6 +22,7 @@ export async function openExportDownload(config: Config, catalog: McpToolCatalog
   const job = result.structuredContent?.job
   if (!isRecord(job)) throw new Error('EXPORT_INVALID_METADATA')
   if (job.id !== id) throw new Error('EXPORT_JOB_MISMATCH')
+  if (job.status === 'canceled') throw new Error('EXPORT_CANCELED: 导出任务已取消，无法下载。')
   if (job.status === 'failed') throw new Error(`EXPORT_JOB_FAILED: ${typeof job.errorCode === 'string' && /^[A-Z0-9_]+$/.test(job.errorCode) ? job.errorCode : 'EXPORT_FAILED'}`)
   if (job.status !== 'ready') throw new Error('EXPORT_NOT_READY: 请先查询任务状态，等待 ready 后下载。')
   const { filename, contentType, size } = job

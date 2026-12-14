@@ -40,18 +40,30 @@ const normal = url => url.pathname.endsWith('/download')
 
 test('catalog permits file-generation writes but excludes Weibo sends and binary JSON tools', () => {
   const catalog = archiveToolCatalog()
-  assert.equal(catalog.tools.length, 46)
+  assert.equal(catalog.tools.length, 54)
   assert.equal(catalog.tools.find(t => t.name === 'getUnreadMessages')?.annotations?.readOnlyHint, true)
   assert.ok(!catalog.tools.some(t => t.name === 'summarizeUnread' || t.name === 'getUnreadSummary'))
-  const readPosition = catalog.tools.find(tool => tool.name === 'markGroupRead')
-  assert.equal(readPosition.annotations.readOnlyHint, false)
-  assert.equal(readPosition._meta['weibogroup/capability'], 'reading')
+  for (const name of ['markGroupRead', 'markGroupAllRead']) {
+    const readPosition = catalog.tools.find(tool => tool.name === name)
+    assert.equal(readPosition.annotations.readOnlyHint, false, name)
+    assert.equal(readPosition._meta['weibogroup/capability'], 'reading', name)
+  }
+  for (const name of ['listDirectMessageContacts', 'listDirectMessages', 'listBilateralFriends', 'lookupWeiboUser', 'getGroupNotificationSetting', 'checkDirectMessageBlock', 'resolveShortUrl']) {
+    assert.equal(catalog.tools.find(t => t.name === name)?.annotations?.readOnlyHint, true, name)
+  }
   assert.equal(catalog.operations.get('createMessageExport').tool.annotations.readOnlyHint, false)
   assert.equal(catalog.operations.get('createUserExport').tool._meta['weibogroup/capability'], 'export')
   const createUser = catalog.operations.get('createUserExport')
   assert.deepEqual(createUser.tool.inputSchema.properties.format.enum, ['zip'])
   assert.equal(createUser.validateArguments({ accountId: 'a', groupId: 'g', senderUid: '123', format: 'pdf' }).valid, false)
-  for (const name of ['getWordCloud', 'sendGroupMessage', 'sendGroupImage', 'recallGroupMessage', 'sendGroupVideo', 'downloadExportFile', 'marketQuote']) assert.equal(catalog.operations.has(name), false)
+  for (const name of [
+    'getWordCloud', 'sendGroupMessage', 'sendGroupImage', 'recallGroupMessage', 'sendGroupVideo', 'sendGroupFile', 'sendGroupAttitude',
+    'sendDirectMessage', 'sendDirectMessageImage', 'sendDirectMessageFile', 'sendDirectMessageVideo',
+    'recallDirectMessage', 'deleteDirectMessage', 'destroyAllPublicDirectMessages', 'markDirectMessageRead',
+    'setConversationPin', 'setGroupNotificationSetting', 'setDirectMessageBlock', 'setPublicDirectMessageBlock',
+    'fetchGroupMessagesLive', 'fetchDirectMessagesLive', 'syncWeiboEmojis',
+    'downloadExportFile', 'marketQuote',
+  ]) assert.equal(catalog.operations.has(name), false, name)
 })
 
 test('a ready legacy PDF can still be downloaded', async t => {
@@ -100,11 +112,42 @@ test('one export keeps the same credential snapshot when its configuration rotat
   } finally { await download.close() }
 })
 
-test('not-ready and oversized exports fail before the binary request', async t => {
-  for (const [metadata, overrides, message] of [[{ ...job, status: 'running' }, {}, /EXPORT_NOT_READY/], [{ ...job, status: 'failed', errorCode: 'NO_MESSAGES' }, {}, /EXPORT_JOB_FAILED: NO_MESSAGES/], [job, { maxExportBytes: 1 }, /EXPORT_TOO_LARGE/]]) {
+test('not-ready, canceled, and oversized exports fail before the binary request', async t => {
+  const runningJob = {
+    ...job,
+    status: 'running',
+    startedAt: 2,
+    finishedAt: null,
+    expiresAt: null,
+    filename: null,
+    contentType: null,
+    size: null,
+    progress: { stage: 'formatting', processed: 120, total: 500, assetsDone: 0, assetsTotal: 0, bytesWritten: 4096, percent: 24, updatedAt: 3 },
+    params: { from: '2026-12-01', to: '2026-12-14', keyword: '测试;公告', order: 'desc', limit: 1000, locale: 'zh-CN' },
+  }
+  const canceledJob = {
+    ...job,
+    status: 'canceled',
+    startedAt: 2,
+    filename: null,
+    contentType: null,
+    size: null,
+    errorCode: 'EXPORT_CANCELED',
+    errorMessage: 'Export was canceled',
+    params: { from: '2026-12-01', to: '2026-12-14' },
+  }
+  for (const [metadata, overrides, message] of [
+    [runningJob, {}, /EXPORT_NOT_READY/],
+    [canceledJob, {}, /EXPORT_CANCELED/],
+    [{ ...job, status: 'failed', errorCode: 'NO_MESSAGES', errorMessage: 'No messages matched' }, {}, /EXPORT_JOB_FAILED: NO_MESSAGES/],
+    [job, { maxExportBytes: 1 }, /EXPORT_TOO_LARGE/],
+  ]) {
     const { client, calls } = await fixture(t, () => Response.json({ job: metadata }), overrides)
+    const statusResult = await client.call('getExportJob', { id }, new AbortController().signal)
+    assert.ok(!statusResult.isError, JSON.stringify(statusResult))
+    assert.equal(statusResult.structuredContent.job.status, metadata.status)
     await assert.rejects(client.openExport(id, new AbortController().signal), message)
-    assert.equal(calls.length, 1)
+    assert.equal(calls.length, 2)
   }
 })
 

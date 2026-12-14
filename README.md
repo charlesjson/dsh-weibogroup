@@ -7,9 +7,9 @@
 - “统计「<成员昵称>」发出的红包，按年月画条形图。发送条数和可见领取金额分别展示。”
 
 标准 Harness 提供归档查询与管理的原生工具（`weibo_` 前缀，含查询、导出任务、附件下载、监控管理、采集任务和通知诊断）：账号与群发现、成员与资料查询、
-消息搜索/批量读取/上下文/窗口、时间线、发言与关键词统计、归档图片读取、采集任务、采集状态和通知诊断。
+消息搜索/批量读取/上下文/窗口、时间线、发言与关键词统计、归档图片读取、私信只读查询与短链解析、采集任务、采集状态和通知诊断。
 日常归档问答使用 Harness 当前选择的模型。未读总结也由当前会话的模型完成。
-支持复用后台生成 CSV/XLSX/JSON、单人 Markdown+图片 ZIP，并以原生文件附件交付。微博发送、图片/视频上传和撤回工具继续不注册。已验证命令行 Harness **0.2.0-rc.2** 和桌面版 **0.2.2-rc.2** 的工具接口。
+支持复用后台生成 CSV/XLSX/JSON、单人 Markdown+图片 ZIP，并以原生文件附件交付。微博发送、图片/视频/文件上传、撤回、删除和屏蔽工具继续不注册。已验证命令行 Harness **0.2.0-rc.2** 和桌面版 **0.2.2-rc.2** 的工具接口。
 
 用户可以直接要求「总结产品群的未读消息」。
 
@@ -80,7 +80,7 @@ Token 每次调用时读取，轮换后无需重新打包。安装包不含网�
 1. `weibo_createMessageExport`：CSV、XLSX、JSON，支持日期、关键词及可选 senderUid/order（默认正序；最近N条用order=desc配合limit）；关键词按逗号/分号/换行分隔，匹配任一字面关键词，不是搜索接口的 Boolean q 语法。
 2. `weibo_createUserExport`：指定成员的 Markdown+图片 ZIP，保留后台个人阅读版的系统/平台提示过滤口径；CSV/XLSX/JSON 则保留 messageKind 原始分类。
    历史 PDF 任务仍可在文件有效期内查询和下载。
-3. 用 `weibo_getExportJob` 查询返回的任务 ID，等待 `ready`；失败时查看 errorCode。
+3. 用 `weibo_getExportJob` 查询返回的任务 ID，等待 `ready`；运行中可查看 `progress`（阶段、已处理条数/附件数、百分比），`failed` 或 `canceled` 时查看 `errorCode`/`errorMessage`。取消、重试、删除或预估导出条数请使用网页管理后台。
 4. `weibo_downloadExport` 流式下载并存入 Harness 原生附件，聊天中可以点击文件下载。Token 不进入模型参数/下载链接，文件内容不通过 base64 填入上下文。
 
 这些操作与后台共用同一个 ExportService、任务队列、渲染器、配额、7天保留期及文件；后台创建的任务也能在插件中查询。导出只生成派生文件，原始归档消息保持原样。
@@ -191,7 +191,7 @@ Harness 普通消息搜索只读取请求的一页，`limit=10` 最多返回10�
 
 列表默认 `detail="compact"`：正文 `content` 完整保留，返回消息身份、发送者、时间、状态、引用锚点和附件键；
 省略头像、个人主页、附件 metadata、重复引用树和逐条搜索摘要。省略字段会在 `presentation.omittedFields` 中列出。
-顶层搜索模式、语义降级和候选集截断信息继续保留。需要详细引用、附件字段时优先
+顶层搜索模式、耗时（`tookMs`）、语义降级（`fallbackReason`/`fallbackDetail`）、索引覆盖率（`indexCoverage`）和候选集截断信息继续保留。需要单条 `matchSource`/`snippetHighlights`、详细引用或附件字段时优先
 `getMessagesBatch(keys=[{accountId,groupId,messageId}])` 单条读取；也可小页 `detail="full"`。
 显式 `raw="1"` 保留完整字段。列表每页不超过24KB文本，按完整消息边界缩页，不裁剪正文。
 单条也超过预算时返回 `MESSAGE_TOO_LARGE` 和 `messageKey`。先按该键读取详情，再用错误结果中的 `nextCursor`（搜索）、`nextPageCursor`（上下文）或 `continuation`（窗口）接着读取。
@@ -266,4 +266,4 @@ Cordis peer 同样只保留已验证的最低版本；开发依赖与锁文件�
 
 ### 群聊未读位置
 
-群列表中的 `unreadCount` 是当前用户的归档未读数，`firstUnreadMessageId` 可用于读取未读起点的上下文。查询归档会保留网页阅读位置。用户要求标记已读时，可调用 `markGroupRead` 并传入 accountId、groupId 和 messageId，需要 api:write。旧服务可能省略群列表的阅读字段。
+群列表中的 `unreadCount` 是当前用户的归档未读数，`firstUnreadMessageId` 可用于读取未读起点的上下文。查询归档会保留网页阅读位置。用户要求标记已读时，可调用 `markGroupRead`（指定 `messageId`）或 `markGroupAllRead`（整群标已读），需要 api:write。旧服务可能省略群列表的阅读字段。

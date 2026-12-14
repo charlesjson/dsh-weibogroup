@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-export const MAX_ARCHIVE_IMAGE_BYTES = 20 * 1024 * 1024;
+export const MAX_ARCHIVE_IMAGE_BYTES: number = 20 * 1024 * 1024;
 export const IMAGE_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
 export type ImageMediaType = (typeof IMAGE_MEDIA_TYPES)[number];
 export interface MessageImageKey {

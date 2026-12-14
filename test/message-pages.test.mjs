@@ -292,3 +292,76 @@ test('reading positions use the write endpoint and resume with the saved time', 
   const next = value(await client.call('getMessageWindow', {...group,afterMessageId:'9',afterMessageTime:99}, signal()))
   assert.equal(next.pagination.continuation.afterMessageTime,101)
 })
+
+test('searchMessages validates and exposes additive hybrid/semantic metadata, matchSource, and snippetHighlights', async t => {
+  const enrichedRow = {
+    ...example,
+    messageId: '42',
+    content: '这是一条包含语义和关键词匹配的消息',
+    search: {
+      score: 0.912,
+      mode: 'hybrid',
+      matchSource: 'hybrid',
+      lexicalScore: 0.72,
+      semanticScore: 0.88,
+      snippet: '这是一条包含语义和关键词匹配的消息',
+      highlights: [{ field: 'content', start: 9, end: 12, matchedText: '关键词' }],
+      snippetHighlights: [{ start: 9, end: 12 }],
+    },
+  }
+  const enrichedSearch = {
+    requestedMode: 'hybrid',
+    appliedMode: 'hybrid',
+    semanticApplied: true,
+    fallbackReason: null,
+    fallbackDetail: null,
+    embeddingModel: 'text-embedding-3-small',
+    candidateLimit: 200,
+    semanticCandidateCount: 45,
+    lexicalCandidateCount: 18,
+    candidateSetTruncated: false,
+    tookMs: 37,
+    embeddingMs: 12,
+    embeddingCached: true,
+    indexCoverage: 0.96,
+  }
+  const client = await clientFor(t, async () => Response.json({
+    messages: [enrichedRow],
+    nextCursor: null,
+    search: enrichedSearch,
+    pagination: { complete: true, pagesFetched: 1, returnedMessageCount: 1, truncated: false },
+  }))
+  const compact = value(await client.call('searchMessages', { q: '关键词', sort: 'relevance', searchMode: 'hybrid' }, signal()))
+  assert.equal(compact.search.tookMs, 37)
+  assert.equal(compact.search.embeddingMs, 12)
+  assert.equal(compact.search.embeddingCached, true)
+  assert.equal(compact.search.lexicalCandidateCount, 18)
+  assert.equal(compact.search.indexCoverage, 0.96)
+  assert.equal(compact.messages[0].search, undefined)
+
+  const full = value(await client.call('searchMessages', { q: '关键词', sort: 'relevance', searchMode: 'hybrid', detail: 'full' }, signal()))
+  assert.equal(full.messages[0].search.matchSource, 'hybrid')
+  assert.deepEqual(full.messages[0].search.snippetHighlights, [{ start: 9, end: 12 }])
+})
+
+test('markGroupAllRead and newly synced read-only WebIM/DM tools validate cleanly', async t => {
+  const client = await clientFor(t, async (url, init) => {
+    const endpoint = new URL(url)
+    if (endpoint.pathname.endsWith('/read-all')) {
+      assert.equal(init.method, 'POST')
+      return Response.json({ readMessageId: '99', readMessageTime: 200, unreadCount: 0, firstUnreadMessageId: null })
+    }
+    if (endpoint.pathname.endsWith('/short-url/info')) {
+      assert.equal(init.method, 'GET')
+      assert.equal(endpoint.searchParams.get('url'), 'https://t.cn/A6Example')
+      return Response.json({ urlShort: 'https://t.cn/A6Example', urlLong: 'https://weibo.com/123/abc', title: 'Example', description: '', type: 0, result: true })
+    }
+    throw new Error('unexpected path: ' + endpoint.pathname)
+  })
+  const markedAll = await client.call('markGroupAllRead', { accountId: example.accountId, groupId: example.groupId }, signal())
+  assert.ok(!markedAll.isError, JSON.stringify(markedAll))
+  assert.equal(markedAll.structuredContent.unreadCount, 0)
+  const shortUrl = await client.call('resolveShortUrl', { accountId: example.accountId, url: 'https://t.cn/A6Example' }, signal())
+  assert.ok(!shortUrl.isError, JSON.stringify(shortUrl))
+  assert.equal(shortUrl.structuredContent.urlLong, 'https://weibo.com/123/abc')
+})

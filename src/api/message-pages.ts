@@ -42,6 +42,7 @@ export function messagePageTool(tool: Tool): Tool {
         messages: { type: 'array', items: { type: 'object', additionalProperties: true } },
         pagination: { type: 'object', additionalProperties: true },
         presentation: { type: 'object', additionalProperties: true },
+        search: { anyOf: [{ type: 'object', additionalProperties: true }, { type: 'null' }] },
         nextCursor: { anyOf: [{ type: 'string' }, { type: 'null' }] },
         nextPageCursor: { anyOf: [{ type: 'string' }, { type: 'null' }] },
         targetMessageId: { type: 'string' },

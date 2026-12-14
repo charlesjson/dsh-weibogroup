@@ -15,6 +15,8 @@ export async function openExportDownload(config, catalog, id, source, fetchImpl)
         throw new Error('EXPORT_INVALID_METADATA');
     if (job.id !== id)
         throw new Error('EXPORT_JOB_MISMATCH');
+    if (job.status === 'canceled')
+        throw new Error('EXPORT_CANCELED: 导出任务已取消，无法下载。');
     if (job.status === 'failed')
         throw new Error(`EXPORT_JOB_FAILED: ${typeof job.errorCode === 'string' && /^[A-Z0-9_]+$/.test(job.errorCode) ? job.errorCode : 'EXPORT_FAILED'}`);
     if (job.status !== 'ready')
