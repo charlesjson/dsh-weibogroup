@@ -1,7 +1,7 @@
 export const MONITOR_INSTRUCTIONS = [
-    '用户要求设置关键词监控、关注指定成员或管理通知规则时，使用 weibo_listMonitorRules/weibo_getMonitorRule 查看后台同一份规则，使用 weibo_listNotificationTargets 查实际通知目标，禁止猜测 targetId、账号或群 ID。',
+    '用户要求设置关键词监控、按消息类型监测（如红包/图片/文件/微博动态）或关注指定成员时，使用 weibo_listMonitorRules/weibo_getMonitorRule 查看后台同一份规则，使用 weibo_listNotificationTargets 查实际通知目标，禁止猜测 targetId、账号或群 ID。',
     '创建用 weibo_createMonitorRule，修改/暂停/恢复用 weibo_updateMonitorRule。',
-    '关键词内部是OR，发送者UID内部是OR，两类条件之间是AND；仅指定UID可监控其全部发言，不能把搜索q的AND/OR直接当关键词。',
+    '支持 keywords、messageTypes（red_envelope/image/video/file/audio/link/weibo_status/emoticon/text/system/recall）、sourceSenderUids 独立或组合筛选；每类内部取 OR，多类条件同时填写时取 AND。可只设 messageTypes（如 ["red_envelope"]）而不填关键词，不可将搜索 q 的 AND/OR 直接当关键词。',
     '包含、完全匹配和正则沿用后台语义，默认来源为realtime/latest-poll；已有历史不会自动重放。',
     'sourceAccounts与sourceGroups是独立筛选，多个账号/群会形成组合；只监控一个群时同时填其accountId和groupId，避免扩大范围。',
     '规则会影响所有destinations，每路由可独立设置template/pushStrategy；PATCH destinations会替换全部路由，先读规则并保留其余目标，不能只提交改动的一个目标。',

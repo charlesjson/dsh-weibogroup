@@ -57,6 +57,8 @@ test('native Harness monitor writes use strict contracts and keep credentials in
   const invalid = await execute('createMonitorRule', { platform: 'telegram', ownerUserId: 'other', keywords: ['x'], destinations: [{ targetId: 1 }] })
   assert.equal(invalid.isError, true)
   assert.equal(requests.length, before)
+  const createTyped = await execute('createMonitorRule', { platform: 'telegram', messageTypes: ['red_envelope'], destinations: [{ targetId: 1 }] })
+  assert.equal(createTyped.isError, false, JSON.stringify(createTyped))
   const deleted = await execute('deleteMonitorRule', { id: '1' })
   assert.equal(deleted.isError, false, JSON.stringify(deleted))
   assert.equal(requests.at(-1).method, 'DELETE')
