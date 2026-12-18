@@ -173,7 +173,7 @@ Harness 普通消息搜索只读取请求的一页，`limit=10` 最多返回10�
 
 插件将分页方法同时写进工具参数、工具说明和模型系统指引。无需修改后端 REST API。
 本节能力从 `0.6.3` 开始提供。桌面 profile 由 DSH 应用管理，须通过桌面插件页安装
-上面的 GitHub 引用或本地 `dsh-weibogroup-0.6.6.tgz`；CLI 不支持直接管理桌面 profile。
+上面的 GitHub 引用或本地 `dsh-weibogroup-0.6.7.tgz`；CLI 不支持直接管理桌面 profile。
 安装后重启相应实例，加载新工具参数与模型指引。
 
 | 工具 | 首次读取 | 继续读取 |
