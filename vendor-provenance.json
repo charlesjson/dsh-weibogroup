@@ -1,8 +1,8 @@
 {
   "project": "weibogroup",
   "license": "ISC",
-  "revision": "3c38e61d1ea7e90f737386761687f941644e4ba5",
-  "dirty": true,
+  "revision": "33a1d2181baace8f41dbb62a1078829780066cf8",
+  "dirty": false,
   "openapiSha256": "554079f73879244901524102e98f71095afffd4f8a9030993569e8ee22ce3e8d",
   "files": {
     "src/http/bounded-fetch.ts": "c920185a90bd8df1451d0edc584458fca8abbdaa7db800ad92e46dd4e4becf4c",

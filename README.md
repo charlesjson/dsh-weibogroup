@@ -20,14 +20,14 @@
 通过固定的 GitHub 版本安装：
 
 ```sh
-dsh plugin --profile web add github:charlesjson/dsh-weibogroup#v0.6.6
-dsh plugin --profile headless add github:charlesjson/dsh-weibogroup#v0.6.6
+dsh plugin --profile web add github:charlesjson/dsh-weibogroup#v0.6.7
+dsh plugin --profile headless add github:charlesjson/dsh-weibogroup#v0.6.7
 ```
 
 桌面版在插件页填写同一 GitHub 引用：
 
 ```text
-github:charlesjson/dsh-weibogroup#v0.6.6
+github:charlesjson/dsh-weibogroup#v0.6.7
 ```
 
 安装后重启对应 Harness 实例。版本标签与锁文件固定源码提交，避免跟随 main

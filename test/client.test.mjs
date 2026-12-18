@@ -194,3 +194,72 @@ test('validates live Go viewer response shapes across all 8 previously failing r
     assert.equal(res.isError, undefined, name + ' failed schema validation: ' + JSON.stringify(res))
   }
 })
+
+test('response validation permits additive upstream fields while keeping input and bounds strict', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'weibo-additive-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const connectionFile = join(dir, 'connection.json')
+  await writeFile(connectionFile, JSON.stringify({ baseUrl: 'https://archive.example', apiToken: 'wg_ai_' + 'm'.repeat(43) }), { mode: 0o600 })
+
+  const baseSearchPayload = () => ({
+    messages: [{
+      accountId: 'acc1',
+      groupId: 'grp1',
+      groupName: '测试群',
+      messageId: '5001',
+      messageTime: 1700001000,
+      senderUid: '1234567890',
+      senderName: '测试用户',
+      senderAvatarUrl: null,
+      senderProfileUrl: null,
+      content: '测试',
+      messageType: 321,
+      subType: null,
+      mediaType: 0,
+      recallStatus: null,
+      isRecalled: false,
+      isSystem: false,
+      messageKind: 'text',
+      assets: [],
+      futureField: 'extra',
+    }],
+    nextCursor: null,
+    search: {
+      requestedMode: 'lexical',
+      appliedMode: 'lexical',
+      semanticApplied: false,
+      fallbackReason: null,
+      embeddingModel: null,
+      candidateLimit: null,
+      semanticCandidateCount: 0,
+      lexicalCandidateCount: 1,
+      candidateSetTruncated: false,
+      tookMs: 12,
+      futureDiag: true,
+    },
+    pagination: { complete: true, pagesFetched: 1, returnedMessageCount: 1, truncated: false },
+  })
+
+  let nextPayload = baseSearchPayload()
+  const client = createArchiveClient({ connectionFile, timeoutMs: 1000, maxResponseBytes: 100000, maxMessages: 1000 }, async () => Response.json(nextPayload))
+
+  await assert.rejects(
+    client.call('searchMessages', { accountId: 'acc1', unexpectedArg: true }, new AbortController().signal),
+    /McpToolInputError|invalid arguments/,
+  )
+
+  const okRes = await client.call('searchMessages', { accountId: 'acc1', q: '测试' }, new AbortController().signal)
+  assert.equal(okRes.isError, undefined, JSON.stringify(okRes))
+
+  nextPayload = baseSearchPayload()
+  nextPayload.search.indexCoverage = 1.5
+  const badBounds = await client.call('searchMessages', { accountId: 'acc1', q: '测试' }, new AbortController().signal)
+  assert.equal(badBounds.isError, true)
+  assert.equal(JSON.parse(badBounds.content[0].text).code, 'UPSTREAM_INVALID_RESPONSE')
+
+  nextPayload = baseSearchPayload()
+  delete nextPayload.pagination
+  const badMissing = await client.call('searchMessages', { accountId: 'acc1', q: '测试' }, new AbortController().signal)
+  assert.equal(badMissing.isError, true)
+  assert.equal(JSON.parse(badMissing.content[0].text).code, 'UPSTREAM_INVALID_RESPONSE')
+})

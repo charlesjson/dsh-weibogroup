@@ -245,6 +245,22 @@ function validatePathBindings(routePath, bindings, context) {
         throw contextError(context, `path placeholders and parameters differ (missing: ${missing.join(', ') || 'none'}; unused: ${unused.join(', ') || 'none'})`);
     }
 }
+function allowAdditiveResponseFields(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => allowAdditiveResponseFields(item));
+    }
+    if (!isRecord(value))
+        return value;
+    const hasProperties = Object.hasOwn(value, 'properties');
+    const entries = [];
+    for (const [key, child] of Object.entries(value)) {
+        if (key === 'additionalProperties' && hasProperties && child === false) {
+            continue;
+        }
+        entries.push([key, allowAdditiveResponseFields(child)]);
+    }
+    return Object.fromEntries(entries);
+}
 function buildOperation(root, routePath, pathItem, method, operation, validatorProvider) {
     const context = `${method.toUpperCase()} ${routePath}`;
     const operationId = nonBlankString(operation.operationId);
@@ -315,7 +331,7 @@ function buildOperation(root, routePath, pathItem, method, operation, validatorP
         tool,
         validateArguments: validatorProvider.getValidator(inputSchema),
         ...(outputSchema ? {
-            validateOutput: validatorProvider.getValidator(outputSchema),
+            validateOutput: validatorProvider.getValidator(allowAdditiveResponseFields(outputSchema)),
         } : {}),
     };
 }

@@ -334,6 +334,22 @@ function validatePathBindings(routePath: string, bindings: readonly McpArgumentB
   }
 }
 
+function allowAdditiveResponseFields(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => allowAdditiveResponseFields(item));
+  }
+  if (!isRecord(value)) return value;
+  const hasProperties = Object.hasOwn(value, 'properties');
+  const entries: Array<readonly [string, unknown]> = [];
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'additionalProperties' && hasProperties && child === false) {
+      continue;
+    }
+    entries.push([key, allowAdditiveResponseFields(child)]);
+  }
+  return Object.fromEntries(entries);
+}
+
 function buildOperation(
   root: unknown,
   routePath: string,
@@ -412,7 +428,9 @@ function buildOperation(
     tool,
     validateArguments: validatorProvider.getValidator<Record<string, unknown>>(inputSchema),
     ...(outputSchema ? {
-      validateOutput: validatorProvider.getValidator<Record<string, unknown>>(outputSchema),
+      validateOutput: validatorProvider.getValidator<Record<string, unknown>>(
+        allowAdditiveResponseFields(outputSchema) as Record<string, unknown>,
+      ),
     } : {}),
   };
 }
